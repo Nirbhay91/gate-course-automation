@@ -1,0 +1,46 @@
+name: Build & Upload GATE Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic_file:
+        description: "Path to topic JSON file"
+        required: true
+        default: "topics/lesson1.json"
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install edge-tts pillow "moviepy==1.0.3" google-api-python-client google-auth-httplib2 google-auth-oauthlib
+
+      - name: Generate video and upload to YouTube
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python scripts/generate_and_upload.py "${{ github.event.inputs.topic_file }}"
+
+      - name: Save MP4 artifact (for backup download on phone)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-short-video
+          path: build/gate_short.mp4

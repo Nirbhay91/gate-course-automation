@@ -51,4 +51,4 @@ def make_slide_image(heading: str, body: str, slide_idx: int, total: int, out_pa
     # Heading
     h_font = load_font(68, bold=True)
     wrapped_h = textwrap.fill(heading, width=18)
-    draw.multiline_text((110, 460
+    draw.multiline_text((110, 460), wrapped_h, fill=TEXT_COLOR, font=h_font, spacing=18)

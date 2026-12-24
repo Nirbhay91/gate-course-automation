@@ -1,0 +1,33 @@
+{
+  "title": "Process vs Thread in 55 Seconds! | GATE CSE OS #Shorts",
+  "description": "GATE CSE Operating Systems quick revision: Process vs Thread difference with key exam points.\n\n#GATECSE #OperatingSystems #Shorts #ComputerScience #GATE2027",
+  "tags": ["GATE CSE", "Operating System", "Process vs Thread", "CS Shorts", "GATE Preparation"],
+  "voice": "hi-IN-MadhurNeural",
+  "slides": [
+    {
+      "heading": "PROCESS vs THREAD",
+      "body": "GATE CSE Operating Systems\nQuick Revision in 55 Seconds!",
+      "narration": "GATE CSE Operating Systems ka sabse important aur favorite question: Process aur Thread mein kya farq hai? Chaliye 55 seconds mein samajhte hain!"
+    },
+    {
+      "heading": "1. Memory & Isolation",
+      "body": "Process: Apna alag address space (Isolated)\nThread: Same process ki memory share karta hai",
+      "narration": "Pehla difference hai memory ka. Ek Process ke paas apna khud ka alag address space hota hai, yaani wo isolated hota hai. Wahin Threads ek hi process ke andar code, data aur heap memory share karte hain."
+    },
+    {
+      "heading": "2. Context Switching",
+      "body": "Process: Heavyweight (Slow)\nThread: Lightweight (Fast)",
+      "narration": "Doosra point: Process heavyweight hota hai, isliye iski context switching slow hoti hai. Thread lightweight hota hai aur CPU ke liye switch karna bahut fast hota hai."
+    },
+    {
+      "heading": "3. GATE Exam Catch!",
+      "body": "Har Thread ka apna ALAG hota hai:\n- Stack\n- Registers\n- Program Counter (PC)",
+      "narration": "Aur GATE exam ka sabse bada catch: bhale hi threads memory share karein, har thread ka apna alag Stack, Registers, aur Program Counter hota hai!"
+    },
+    {
+      "heading": "Save & Subscribe!",
+      "body": "Daily 1 GATE Concept in 55s\nComment next OS topic!",
+      "narration": "Agar ye revision helpful laga, toh video ko save karo aur next OS topic comment karo. Milte hain agle Short mein!"
+    }
+  ]
+}

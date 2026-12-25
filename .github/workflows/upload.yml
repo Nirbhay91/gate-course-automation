@@ -2,13 +2,14 @@ name: Build & Upload GATE Short
 
 on:
   workflow_dispatch:
-  schedule:
-   - cron: '0 3 * * *'
     inputs:
       topic_file:
         description: "Path to topic JSON file"
         required: true
         default: "topics/lesson1.json"
+  schedule:
+    # 03:00 UTC = 08:30 AM IST
+    - cron: '0 3 * * *'
 
 jobs:
   build-and-upload:
@@ -39,7 +40,7 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
-          python scripts/generate_and_upload.py "${{ github.event.inputs.topic_file }}"
+          python scripts/generate_and_upload.py "${{ inputs.topic_file || 'topics/lesson1.json' }}"
 
       - name: Save MP4 artifact (for backup download on phone)
         uses: actions/upload-artifact@v4

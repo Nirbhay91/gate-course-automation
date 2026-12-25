@@ -2,6 +2,9 @@ name: Build & Upload GATE Short
 
 on:
   workflow_dispatch:
+  schedule:
+    # 03:00 UTC = 08:30 AM IST (apne hisaab se time badal sakte hain)
+    - cron: '0 3 * * *'
     inputs:
       topic_file:
         description: "Path to topic JSON file"

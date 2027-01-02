@@ -1,0 +1,974 @@
+{
+  "slug": "remove-duplicates-sorted-array",
+  "title": "Remove Duplicates from Sorted Array in Java | DSA Two Pointers (Hinglish)",
+  "description": "DSA interview lecture: Remove Duplicates from Sorted Array, brute force, LinkedHashSet, and optimized two pointers with Java and animated dry runs.",
+  "tags": [
+    "DSA",
+    "Java",
+    "Two Pointers",
+    "Remove Duplicates from Sorted Array",
+    "Coding Interview",
+    "Hinglish"
+  ],
+  "series": "CS PATHSHALA | DSA",
+  "orientation": "landscape",
+  "target_seconds": 600,
+  "source": "https://github.com/Nirbhay91/DSA/blob/master/Two-Pointers/26-Remove-Duplicates-from-Sorted-Array/README.md",
+  "scenes": [
+    {
+      "heading": "Remove Duplicates from Sorted Array",
+      "body": [
+        "In-place unique prefix",
+        "Three approaches: brute force, set, two pointers",
+        "Java interview walkthrough"
+      ],
+      "visual": {
+        "kind": "flow",
+        "nodes": [
+          "Sorted input",
+          "Remove duplicate values",
+          "Return count k"
+        ],
+        "active": 0
+      },
+      "narration": "मान लीजिए interviewer आपको एक sorted array देता है, और कहता है कि duplicate elements हटाकर unique elements को उसी array के starting में रखो. सबसे आसान तरीका एक नया collection बनाना है. लेकिन अगर interviewer कहे कि extra memory use नहीं करनी है, तब क्या करेंगे?"
+    },
+    {
+      "heading": "Understand the contract",
+      "body": [
+        "Input is sorted (non-decreasing).",
+        "Return the count k, not an array.",
+        "First k elements must be unique, in order."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          1,
+          1,
+          2
+        ],
+        "prefix": 0,
+        "pointers": {},
+        "detail": "Find the valid unique prefix",
+        "steps": []
+      },
+      "narration": "पहले problem statement समझते हैं. Input है एक integer array, जो non-decreasing order में sorted है. हमें array से duplicate values logically remove करनी हैं, और कितने distinct elements बचे हैं, वह count return करना है. ध्यान दीजिए, हमें नया array return नहीं करना है. हमें integer k return करना है."
+    },
+    {
+      "heading": "Example: what does k mean?",
+      "body": [
+        "Input: [1, 1, 2]",
+        "Return k = 2",
+        "Only the first k entries are evaluated."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          1,
+          2,
+          2
+        ],
+        "prefix": 2,
+        "pointers": {},
+        "detail": "Output prefix: [1, 2] • k = 2",
+        "steps": []
+      },
+      "narration": "Example लेते हैं. Array है one, one, two. इसमें distinct values one और two हैं. इसलिए k बराबर two होगा. Original array के पहले दो positions पर one और two होने चाहिए. तीसरे position पर क्या value है, उससे कोई फर्क नहीं पड़ता. Java में array का size fixed रहता है. इसलिए physically length कम नहीं होगी. सिर्फ valid prefix की length बदलती है."
+    },
+    {
+      "heading": "Approach 1: brute force list",
+      "body": [
+        "Use ArrayList to store unique values.",
+        "contains() scans the list.",
+        "Copy unique values back afterward."
+      ],
+      "visual": {
+        "kind": "code",
+        "title": "Java (ArrayList)",
+        "lines": [
+          "public int removeDuplicates(int[] a) {",
+          "  List<Integer> unique = new ArrayList<>();",
+          "  for (int n : a) {",
+          "    if (!unique.contains(n)) unique.add(n);",
+          "  }",
+          "  for (int i=0; i<unique.size(); i++)",
+          "    a[i] = unique.get(i);",
+          "  return unique.size();",
+          "}"
+        ],
+        "highlight": [
+          1,
+          2,
+          3
+        ]
+      },
+      "narration": "अब पहला तरीका brute force. हम एक ArrayList बनाएंगे, जिसका नाम unique रखते हैं. Original array के सभी elements को left से right traverse करेंगे. हर element के लिए check करेंगे कि unique list में यह number पहले से मौजूद है या नहीं. अगर मौजूद नहीं है, तो list में add कर देंगे. अगर मौजूद है, तो उसे skip कर देंगे."
+    },
+    {
+      "heading": "Brute force dry run",
+      "body": [
+        "Input [1, 1, 2, 2, 3]",
+        "Check each value against the list.",
+        "Skip previously seen values."
+      ],
+      "visual": {
+        "kind": "flow",
+        "title": "Unique list grows",
+        "nodes": [
+          "1 → [1]",
+          "1 → skip",
+          "2 → [1, 2]",
+          "2 → skip",
+          "3 → [1, 2, 3]"
+        ],
+        "active": 0,
+        "steps": [
+          {
+            "active": 0,
+            "label": "Add 1"
+          },
+          {
+            "active": 1,
+            "label": "Skip duplicate 1"
+          },
+          {
+            "active": 2,
+            "label": "Add 2"
+          },
+          {
+            "active": 3,
+            "label": "Skip duplicate 2"
+          },
+          {
+            "active": 4,
+            "label": "Add 3"
+          }
+        ]
+      },
+      "narration": "इसे detail में dry run करते हैं. Array है one, one, two, two, three. शुरुआत में unique list खाली है. पहला one मिला, list में नहीं है, add कर दिया. दूसरा one मिला, list में already है, skip. फिर two मिला, add कर दिया. दूसरा two skip. Finally three add. अब unique list में one, two और three हैं."
+    },
+    {
+      "heading": "Copy unique values back",
+      "body": [
+        "Copy elements to positions 0, 1, 2.",
+        "Return unique.size().",
+        "Remaining array values do not matter."
+      ],
+      "visual": {
+        "kind": "code",
+        "title": "Copy and return",
+        "lines": [
+          "public int removeDuplicates(int[] a) {",
+          "  List<Integer> unique = new ArrayList<>();",
+          "  for (int n : a) {",
+          "    if (!unique.contains(n)) unique.add(n);",
+          "  }",
+          "  for (int i=0; i<unique.size(); i++)",
+          "    a[i] = unique.get(i);",
+          "  return unique.size();",
+          "}"
+        ],
+        "highlight": [
+          5,
+          6,
+          7
+        ]
+      },
+      "narration": "लेकिन problem में हमें original array modify करना है. इसलिए एक दूसरा loop चलाकर unique list की values को original array के पहले तीन positions पर copy करेंगे. फिर list का size, यानी three, return करेंगे. Java code में for each loop, unique dot contains, unique dot add, और finally indexed loop से copy करना है."
+    },
+    {
+      "heading": "Why brute force is quadratic",
+      "body": [
+        "ArrayList.contains conducts a linear search.",
+        "All distinct values cause increasing comparisons.",
+        "0 + 1 + ... + (n − 1)"
+      ],
+      "visual": {
+        "kind": "flow",
+        "nodes": [
+          "First unique: 0 comparisons",
+          "Second: 1 comparison",
+          "Third: 2 comparisons",
+          "Last: n − 1 comparisons"
+        ]
+      },
+      "narration": "अब complexity समझिए. Array में n elements हैं. Outer loop n बार चलता है. ArrayList का contains operation linear search करता है, यानी list में कई elements check हो सकते हैं. Worst case में सभी elements distinct होंगे, और list हर iteration में बड़ी होती जाएगी. Total comparisons zero plus one plus two और आगे बढ़ते हुए n minus one तक जाएंगे."
+    },
+    {
+      "heading": "Brute force trade-off",
+      "body": [
+        "O(n²) worst-case time",
+        "O(n) additional space",
+        "Correct, but not constant-space."
+      ],
+      "visual": {
+        "kind": "compare",
+        "columns": [
+          "Approach",
+          "Time",
+          "Space"
+        ],
+        "rows": [
+          [
+            "ArrayList",
+            "O(n²)",
+            "O(n)"
+          ]
+        ]
+      },
+      "narration": "इसलिए brute force का worst case time order of n squared है. Extra space order of n, क्योंकि अलग list बन रही है. यह approach answer दे देती है, पर interviewer की in-place और constant space वाली requirement पूरी नहीं करती. हमें बेहतर approach चाहिए."
+    },
+    {
+      "heading": "Approach 2: LinkedHashSet",
+      "body": [
+        "Hash lookup avoids repeated list searches.",
+        "LinkedHashSet preserves insertion order.",
+        "Copy unique values back."
+      ],
+      "visual": {
+        "kind": "code",
+        "title": "Java (LinkedHashSet)",
+        "lines": [
+          "public int removeDuplicates(int[] a) {",
+          "  Set<Integer> seen = new LinkedHashSet<>();",
+          "  for (int n : a) seen.add(n);",
+          "  int k = 0;",
+          "  for (int n : seen) a[k++] = n;",
+          "  return k;",
+          "}"
+        ],
+        "highlight": [
+          1,
+          2
+        ]
+      },
+      "narration": "दूसरा तरीका HashSet है. HashSet हमें duplicate lookup और insertion average constant time में करने देता है. लेकिन plain HashSet insertion order guarantee नहीं करता. इसलिए Java में LinkedHashSet use करेंगे, जिससे unique values original order में preserve हों."
+    },
+    {
+      "heading": "LinkedHashSet dry run",
+      "body": [
+        "Input: [0, 0, 1, 1, 2, 3]",
+        "Duplicates do not grow the set.",
+        "Output: [0, 1, 2, 3]"
+      ],
+      "visual": {
+        "kind": "flow",
+        "nodes": [
+          "0 → {0}",
+          "1 → {0, 1}",
+          "2 → {0, 1, 2}",
+          "3 → {0, 1, 2, 3}"
+        ],
+        "steps": [
+          {
+            "active": 0,
+            "label": "Store only first occurrence"
+          },
+          {
+            "active": 1,
+            "label": "Store only first occurrence"
+          },
+          {
+            "active": 2,
+            "label": "Store only first occurrence"
+          },
+          {
+            "active": 3,
+            "label": "Store only first occurrence"
+          }
+        ]
+      },
+      "narration": "मान लीजिए array में zero, zero, one, one, two, three हैं. Set में पहले zero add होगा. दूसरा zero ignore होगा. फिर one add, duplicate one ignore, two add, three add. अब set का insertion order zero, one, two, three है. इस set को traverse करके original array में values copy करेंगे और set का size four return करेंगे."
+    },
+    {
+      "heading": "Hashing trade-off",
+      "body": [
+        "Average linear time.",
+        "Still needs extra space.",
+        "Can sorted order eliminate the collection?"
+      ],
+      "visual": {
+        "kind": "compare",
+        "columns": [
+          "Approach",
+          "Time",
+          "Space"
+        ],
+        "rows": [
+          [
+            "ArrayList",
+            "O(n²)",
+            "O(n)"
+          ],
+          [
+            "LinkedHashSet",
+            "O(n) avg.",
+            "O(n)"
+          ]
+        ]
+      },
+      "narration": "HashSet approach का average time order of n है, क्योंकि n insert operations और फिर unique elements की copying है. लेकिन extra memory अभी भी order of n है. इसलिए time improve हो गया, पर space requirement पूरी नहीं हुई. अगर हमें already पता हो कि duplicate कहाँ होंगे, तो क्या set की जरूरत रहेगी?"
+    },
+    {
+      "heading": "The sorted array insight",
+      "body": [
+        "Equal values are adjacent.",
+        "Compare against the last accepted value.",
+        "No search across the full prefix needed."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 1,
+        "pointers": {
+          "i": 0,
+          "j": 1
+        },
+        "detail": "Equal values form adjacent groups",
+        "steps": []
+      },
+      "narration": "Sorted array में समान values हमेशा adjacent होती हैं. Example देखिए: zero, zero, one, one, one, two, two, three, three, four. अगर हम current number को last accepted unique number से compare करते हैं, तो हमें पूरी list या set में search नहीं करना पड़ेगा. बस last unique position याद रखना है. यही intuition two pointer approach का base है."
+    },
+    {
+      "heading": "Initialize two pointers",
+      "body": [
+        "i = last unique position",
+        "j = scanning position",
+        "Empty array: return 0"
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 1,
+        "pointers": {
+          "i": 0,
+          "j": 1
+        },
+        "detail": "Start with the first value",
+        "steps": []
+      },
+      "narration": "दो pointers रखते हैं, slow pointer i और fast pointer j. i हमेशा उस index पर रहेगा जहाँ हमने last unique value रखी है. j array को आगे से scan करेगा. अगर array empty है, तो सीधे zero return. Otherwise पहला element automatically unique है, इसलिए i बराबर zero और j बराबर one से शुरू होंगे."
+    },
+    {
+      "heading": "Two-pointer rule",
+      "body": [
+        "Equal: skip current value.",
+        "Different: i++, then a[i] = a[j].",
+        "j always moves forward."
+      ],
+      "visual": {
+        "kind": "flow",
+        "nodes": [
+          "Compare a[j] with a[i]",
+          "Equal → keep i",
+          "Different → advance i and write",
+          "Advance j"
+        ],
+        "active": 0
+      },
+      "narration": "Rule बहुत simple है. अगर nums of j और nums of i equal हैं, तो current value duplicate है. कुछ लिखना नहीं है. सिर्फ j आगे बढ़ेगा. अगर दोनों अलग हैं, तो हमें नया unique element मिल गया. पहले i को एक position आगे बढ़ाओ, और फिर nums of i में nums of j copy कर दो."
+    },
+    {
+      "heading": "Dry run: first duplicate",
+      "body": [
+        "i = 0, j = 1",
+        "a[i] = a[j] = 0",
+        "Skip; keep the prefix unchanged."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          0,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 1,
+        "pointers": {
+          "i": 0,
+          "j": 1
+        },
+        "detail": "Valid prefix: [0]",
+        "steps": [
+          {
+            "values": [
+              0,
+              0,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 0,
+              "j": 1
+            },
+            "prefix": 1,
+            "label": "Equal: skip duplicate 0",
+            "detail": "Valid prefix: [0]"
+          }
+        ]
+      },
+      "narration": "अब complete dry run करते हैं. Input array है zero, zero, one, one, one, two, two, three, three, four. दस elements हैं. शुरुआत में i zero पर है, और j one पर है. Valid prefix में अभी सिर्फ zero है. nums of j भी zero है. दोनों equal हैं, तो skip. i वहीं रहेगा. j अब index two पर जाएगा."
+    },
+    {
+      "heading": "Dry run: first new value",
+      "body": [
+        "j = 2 sees 1.",
+        "Increment i to 1.",
+        "Place 1 in the second slot."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 2,
+        "pointers": {
+          "i": 1,
+          "j": 2
+        },
+        "detail": "Valid prefix: [0, 1]",
+        "steps": [
+          {
+            "values": [
+              0,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 1,
+              "j": 2
+            },
+            "prefix": 2,
+            "label": "New value: write 1 at index 1",
+            "detail": "Valid prefix: [0, 1]"
+          }
+        ]
+      },
+      "narration": "Index two की value one है. Last unique value zero से अलग है. इसलिए i increment करके one कर दिया. अब nums at index one में one copy किया. हमने नया array नहीं बनाया. जो extra duplicate position available थी, उसी में unique element को shift करके रखा."
+    },
+    {
+      "heading": "Dry run: skip duplicate 1s",
+      "body": [
+        "j scans indices 3 and 4.",
+        "Then sees 2 at index 5.",
+        "Write 2 at index 2."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 2,
+        "pointers": {
+          "i": 1,
+          "j": 3
+        },
+        "detail": "Valid prefix: [0, 1]",
+        "steps": [
+          {
+            "values": [
+              0,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 1,
+              "j": 3
+            },
+            "prefix": 2,
+            "label": "Duplicate 1: skip",
+            "detail": "Valid prefix: [0, 1]"
+          },
+          {
+            "values": [
+              0,
+              1,
+              1,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 1,
+              "j": 4
+            },
+            "prefix": 2,
+            "label": "Duplicate 1: skip again",
+            "detail": "Valid prefix: [0, 1]"
+          },
+          {
+            "values": [
+              0,
+              1,
+              2,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 2,
+              "j": 5
+            },
+            "prefix": 3,
+            "label": "New value: write 2 at index 2",
+            "detail": "Valid prefix: [0, 1, 2]"
+          }
+        ]
+      },
+      "narration": "Fast pointer अब index three और index four पर जाता है. दोनों values one हैं. Last accepted unique value भी one है, इसलिए दोनों को skip करेंगे. Slow pointer i index one पर ही रहेगा. अब j index five पर है, जहाँ value two है. Two और one अलग हैं. i increment होकर two, और index two पर two लिख देंगे."
+    },
+    {
+      "heading": "Dry run: 2, 3 and 4",
+      "body": [
+        "Skip 2 at index 6.",
+        "Write 3; skip the next 3.",
+        "Write 4 at index 4."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          1,
+          2,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 3,
+        "pointers": {
+          "i": 2,
+          "j": 6
+        },
+        "detail": "Valid prefix: [0, 1, 2]",
+        "steps": [
+          {
+            "values": [
+              0,
+              1,
+              2,
+              1,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 2,
+              "j": 6
+            },
+            "prefix": 3,
+            "label": "Duplicate 2: skip",
+            "detail": "Valid prefix: [0, 1, 2]"
+          },
+          {
+            "values": [
+              0,
+              1,
+              2,
+              3,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 3,
+              "j": 7
+            },
+            "prefix": 4,
+            "label": "New value: write 3 at index 3",
+            "detail": "Valid prefix: [0, 1, 2, 3]"
+          },
+          {
+            "values": [
+              0,
+              1,
+              2,
+              3,
+              1,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 3,
+              "j": 8
+            },
+            "prefix": 4,
+            "label": "Duplicate 3: skip",
+            "detail": "Valid prefix: [0, 1, 2, 3]"
+          },
+          {
+            "values": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              2,
+              2,
+              3,
+              3,
+              4
+            ],
+            "pointers": {
+              "i": 4,
+              "j": 9
+            },
+            "prefix": 5,
+            "label": "New value: write 4 at index 4",
+            "detail": "Valid prefix: [0, 1, 2, 3, 4]"
+          }
+        ]
+      },
+      "narration": "अब prefix zero, one, two हो गया. j index six पर value two देखता है, जो duplicate है. Skip. j index seven पर three मिलता है. i increment होकर three. Index three पर three लिखेंगे. j index eight पर फिर three मिलता है, उसे skip. आखिर में index nine की value four है. नया unique number है, तो i four हो जाएगा."
+    },
+    {
+      "heading": "Return the number of unique values",
+      "body": [
+        "i = 4 (last valid index)",
+        "k = i + 1 = 5",
+        "Valid prefix: 0, 1, 2, 3, 4"
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 5,
+        "pointers": {
+          "i": 4
+        },
+        "detail": "Return k = 5",
+        "steps": []
+      },
+      "narration": "Index four पर four लिखने के बाद scanner array के बाहर निकल जाता है. Slow pointer का final index four है. लेकिन question count पूछता है, index नहीं. Zero based indexing की वजह से count होगा i plus one, यानी five. Original array का valid prefix अब zero, one, two, three, four है. इसके बाद की values को हमें ignore करना है."
+    },
+    {
+      "heading": "Java: initialize and scan",
+      "body": [
+        "Handle empty input.",
+        "Initialize i = 0.",
+        "Start j at 1."
+      ],
+      "visual": {
+        "kind": "code",
+        "title": "Optimal Java code",
+        "lines": [
+          "public int removeDuplicates(int[] a) {",
+          "  if (a.length == 0) return 0;",
+          "  int i = 0;",
+          "  for (int j=1; j<a.length; j++) {",
+          "    if (a[j] != a[i]) {",
+          "      i++;",
+          "      a[i] = a[j];",
+          "    }",
+          "  }",
+          "  return i + 1;",
+          "}"
+        ],
+        "highlight": [
+          1,
+          2,
+          3
+        ]
+      },
+      "narration": "अब Java implementation line by line. Method का return type int है. Parameter int array nums. पहला guard condition, अगर nums dot length equal to zero, return zero. फिर int i equal to zero. For loop में int j equal to one; j less than nums dot length; j plus plus. यह loop बाकी सभी elements को exactly once inspect करेगा."
+    },
+    {
+      "heading": "Java: compare and write",
+      "body": [
+        "Compare current with last unique.",
+        "Advance i only on a new value.",
+        "Return i + 1."
+      ],
+      "visual": {
+        "kind": "code",
+        "title": "Optimal Java code",
+        "lines": [
+          "public int removeDuplicates(int[] a) {",
+          "  if (a.length == 0) return 0;",
+          "  int i = 0;",
+          "  for (int j=1; j<a.length; j++) {",
+          "    if (a[j] != a[i]) {",
+          "      i++;",
+          "      a[i] = a[j];",
+          "    }",
+          "  }",
+          "  return i + 1;",
+          "}"
+        ],
+        "highlight": [
+          4,
+          5,
+          6,
+          9
+        ]
+      },
+      "narration": "Loop के अंदर if condition होगी nums at j not equal to nums at i. इसी condition के true होने पर i plus plus, फिर nums at i equal to nums at j. Else की जरूरत नहीं है, क्योंकि duplicate की case में कोई assignment नहीं करना है. For loop खत्म होने के बाद return i plus one. यही हमारा optimized Java solution है."
+    },
+    {
+      "heading": "Why overwriting is safe",
+      "body": [
+        "i never moves beyond j.",
+        "Writes affect only processed positions.",
+        "Prefix through i stays sorted and unique."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          0,
+          1,
+          2,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          4
+        ],
+        "prefix": 3,
+        "pointers": {
+          "i": 2,
+          "j": 5
+        },
+        "detail": "Processed prefix; unread values retained",
+        "steps": []
+      },
+      "narration": "एक important सवाल: overwrite करने से original numbers lose क्यों नहीं होते? Slow pointer कभी fast pointer से आगे नहीं जाता. हम केवल already processed positions पर लिखते हैं, या current position पर खुद की value लिखते हैं. हर iteration के बाद zero से i तक का prefix unique और sorted होता है."
+    },
+    {
+      "heading": "Optimal complexity",
+      "body": [
+        "One pass over the array.",
+        "Only two integer pointers.",
+        "O(n) time, O(1) extra space."
+      ],
+      "visual": {
+        "kind": "compare",
+        "columns": [
+          "Approach",
+          "Time",
+          "Space"
+        ],
+        "rows": [
+          [
+            "ArrayList",
+            "O(n²)",
+            "O(n)"
+          ],
+          [
+            "LinkedHashSet",
+            "O(n) avg.",
+            "O(n)"
+          ],
+          [
+            "Two pointers",
+            "O(n)",
+            "O(1)"
+          ]
+        ]
+      },
+      "narration": "अब time और space compare करें. Two pointer में हर element एक बार scan होता है, और compare तथा assignment दोनों constant time operations हैं. इसलिए worst case time order of n है. Memory में सिर्फ i और j जैसे fixed variables हैं, चाहे array दस elements का हो या दस लाख का. इसलिए extra space order of one है."
+    },
+    {
+      "heading": "Edge cases",
+      "body": [
+        "Empty: k = 0",
+        "Single element: k = 1",
+        "All equal: k = 1; all unique: k = n"
+      ],
+      "visual": {
+        "kind": "flow",
+        "nodes": [
+          "[] → 0",
+          "[5] → 1",
+          "[2,2,2] → 1",
+          "[1,2,3] → 3"
+        ]
+      },
+      "narration": "कुछ edge cases समझते हैं. Empty array हो तो zero. Single element, जैसे five, तो for loop नहीं चलेगा और i plus one, one होगा. सभी values same हों, जैसे two, two, two, तो i zero रहेगा और answer one. सभी values distinct हों, जैसे one, two, three, तो हर step पर i बढ़ेगा और answer तीन."
+    },
+    {
+      "heading": "Negative values also work",
+      "body": [
+        "No numeric range assumption.",
+        "The key requirement is sorted input.",
+        "Return k = 3."
+      ],
+      "visual": {
+        "kind": "array",
+        "title": "Array state",
+        "values": [
+          -3,
+          -1,
+          0,
+          0,
+          0
+        ],
+        "prefix": 3,
+        "pointers": {},
+        "detail": "Valid prefix: [-3, -1, 0]",
+        "steps": []
+      },
+      "narration": "Negative values भी work करती हैं, क्योंकि हमने कोई arithmetic trick या positive range assume नहीं की. Example minus three, minus three, minus one, zero, zero. Prefix minus three, minus one, zero होगा और return three. अगर unsorted array में बराबर values अलग-अलग positions पर हों, तब यह simple adjacency logic सही नहीं रहेगा."
+    },
+    {
+      "heading": "Interview-ready explanation",
+      "body": [
+        "Sorted values make duplicates adjacent.",
+        "Slow pointer tracks the last unique slot.",
+        "Fast pointer scans all elements once."
+      ],
+      "visual": {
+        "kind": "flow",
+        "nodes": [
+          "Brute force",
+          "Hash-based lookup",
+          "Exploit sorted property",
+          "Two pointers"
+        ],
+        "active": 3
+      },
+      "narration": "Interview में आप पहले brute force बताएँ, फिर HashSet से time improve करने की बात करें, और फिर sorted property observe करके two pointers तक पहुँचें. Final answer इस तरह दें: slow pointer last unique index रखता है और fast pointer array scan करता है. New value मिलने पर उसे next unique position में place करते हैं. Time linear, extra space constant."
+    },
+    {
+      "heading": "Remember the pattern",
+      "body": [
+        "Optimize time first, then space.",
+        "Do not change the physical array length.",
+        "Return the valid prefix count."
+      ],
+      "visual": {
+        "kind": "compare",
+        "columns": [
+          "Approach",
+          "Time",
+          "Space"
+        ],
+        "rows": [
+          [
+            "ArrayList",
+            "O(n²)",
+            "O(n)"
+          ],
+          [
+            "LinkedHashSet",
+            "O(n) avg.",
+            "O(n)"
+          ],
+          [
+            "Two pointers",
+            "O(n)",
+            "O(1)"
+          ]
+        ]
+      },
+      "narration": "तो तीनों approaches का takeaway याद रखिए. Brute force में time और memory दोनों ज्यादा. LinkedHashSet से average linear time लेकिन additional memory. Two pointer sorted input का फायदा लेकर linear time और constant extra space देता है. इसी pattern से आगे remove element और move zeroes जैसे interview problems भी समझ सकते हैं."
+    }
+  ]
+}

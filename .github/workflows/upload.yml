@@ -1,49 +1,140 @@
-name: Build & Upload GATE Short
+name: Self-hosted course videos
 
+# No cron and no pull_request triggers. The old schedule could repeatedly
+# upload the same lesson. Only the owner may dispatch a trusted master branch.
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Build for review, or upload an already reviewed manifest"
+        type: choice
+        options: [build, upload]
+        default: build
       topic_file:
-        description: "Path to topic JSON file"
-        required: true
-        default: "topics/lesson1.json"
-  schedule:
-    # 03:00 UTC = 08:30 AM IST
-    - cron: '0 3 * * *'
+        description: "Topic path under topics/ (build only)"
+        type: string
+        default: topics/remove_duplicates_10min.json
+      voice_backend:
+        description: "Local IndicF5 clone or recorded scene audio"
+        type: choice
+        options: [indicf5, recorded]
+        default: indicf5
+      manifest_relative:
+        description: "Reviewed manifest path relative to GATE_BUILD_ROOT (upload only)"
+        type: string
+        default: ""
+      approved_sha256:
+        description: "SHA-256 from the reviewed build (upload only)"
+        type: string
+        default: ""
+      approved_manifest_sha256:
+        description: "Manifest SHA-256 from the reviewed build (upload only)"
+        type: string
+        default: ""
+      privacy:
+        description: "Explicit visibility for upload"
+        type: choice
+        options: [unlisted, private, public]
+        default: unlisted
+      audience:
+        description: "Select the correct audience"
+        type: choice
+        options: [general, kids]
+        default: general
+      expected_channel_id:
+        description: "Exact intended YouTube channel UC... (upload only)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-gate-video-runner
+  cancel-in-progress: false
 
 jobs:
-  build-and-upload:
-    runs-on: ubuntu-latest
-
+  video:
+    if: ${{ github.actor == github.repository_owner && github.ref == 'refs/heads/master' }}
+    runs-on: [self-hosted, gate-video]
+    timeout-minutes: 180
+    env:
+      GATE_PYTHON: ${{ vars.GATE_PYTHON }}
+      GATE_BUILD_ROOT: ${{ vars.GATE_BUILD_ROOT }}
+      GATE_MODEL_DIR: ${{ vars.GATE_MODEL_DIR }}
+      GATE_REF_AUDIO: ${{ vars.GATE_REF_AUDIO }}
+      GATE_REF_TRANSCRIPT: ${{ vars.GATE_REF_TRANSCRIPT }}
+      GATE_RECORDINGS_DIR: ${{ vars.GATE_RECORDINGS_DIR }}
+      GATE_TOKEN_FILE: ${{ vars.GATE_TOKEN_FILE }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
         with:
-          python-version: "3.11"
+          persist-credentials: false
 
-      - name: Install FFmpeg & fonts
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
-
-      - name: Install Python dependencies
-        run: |
-          pip install --upgrade pip
-          pip install edge-tts pillow "moviepy==1.0.3" google-api-python-client google-auth-httplib2 google-auth-oauthlib
-
-      - name: Generate video and upload to YouTube
+      - name: Build locally (no upload)
+        if: ${{ inputs.mode == 'build' }}
         env:
+          TOPIC_INPUT: ${{ inputs.topic_file }}
+          VOICE_BACKEND: ${{ inputs.voice_backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON="${GATE_PYTHON:-python3}"
+          : "${GATE_BUILD_ROOT:?Configure an absolute private GATE_BUILD_ROOT outside the checkout}"
+          TOPIC="$("$PYTHON" - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path("topics").resolve()
+          path = Path(os.environ["TOPIC_INPUT"]).resolve()
+          if not path.is_relative_to(root) or path.suffix != ".json" or not path.is_file():
+              raise SystemExit("Select an existing topics/*.json file")
+          build = Path(os.environ["GATE_BUILD_ROOT"])
+          if not build.is_absolute() or build.resolve().is_relative_to(Path.cwd().resolve()):
+              raise SystemExit("GATE_BUILD_ROOT must be an absolute path outside the repository")
+          print(path)
+          PY
+          )"
+          if [ "$VOICE_BACKEND" = "indicf5" ]; then
+            : "${GATE_MODEL_DIR:?Configure model directory}"
+            : "${GATE_REF_AUDIO:?Configure private reference audio path}"
+            : "${GATE_REF_TRANSCRIPT:?Configure private exact transcript path}"
+            "$PYTHON" -m gate_video build --topic "$TOPIC" --output-root "$GATE_BUILD_ROOT" \
+              --voice-backend indicf5 --model-dir "$GATE_MODEL_DIR" \
+              --reference "$GATE_REF_AUDIO" --reference-transcript "$GATE_REF_TRANSCRIPT"
+          else
+            : "${GATE_RECORDINGS_DIR:?Configure private recordings directory}"
+            "$PYTHON" -m gate_video build --topic "$TOPIC" --output-root "$GATE_BUILD_ROOT" \
+              --voice-backend recorded --recordings "$GATE_RECORDINGS_DIR"
+          fi
+
+      - name: Upload only the reviewed SHA-256 through YouTube API
+        if: ${{ inputs.mode == 'upload' }}
+        env:
+          MANIFEST_RELATIVE: ${{ inputs.manifest_relative }}
+          APPROVED_SHA: ${{ inputs.approved_sha256 }}
+          APPROVED_MANIFEST_SHA: ${{ inputs.approved_manifest_sha256 }}
+          PRIVACY: ${{ inputs.privacy }}
+          AUDIENCE: ${{ inputs.audience }}
+          EXPECTED_CHANNEL: ${{ inputs.expected_channel_id }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        shell: bash
         run: |
-          python scripts/generate_and_upload.py "${{ inputs.topic_file || 'topics/lesson1.json' }}"
-
-      - name: Save MP4 artifact (for backup download on phone)
-        uses: actions/upload-artifact@v4
-        with:
-          name: gate-short-video
-          path: build/gate_short.mp4
+          set -euo pipefail
+          PYTHON="${GATE_PYTHON:-python3}"
+          : "${GATE_BUILD_ROOT:?Configure private build root}"
+          MANIFEST="$("$PYTHON" - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["GATE_BUILD_ROOT"]).resolve()
+          relative = Path(os.environ["MANIFEST_RELATIVE"])
+          path = (root / relative).resolve()
+          if relative.is_absolute() or not path.is_relative_to(root) or path.name != "manifest.json" or not path.is_file():
+              raise SystemExit("Provide a reviewed manifest path relative to GATE_BUILD_ROOT")
+          print(path)
+          PY
+          )"
+          args=(upload --manifest "$MANIFEST" --approve-sha256 "$APPROVED_SHA" --approve-manifest-sha256 "$APPROVED_MANIFEST_SHA" --privacy "$PRIVACY" --audience "$AUDIENCE" --expected-channel-id "$EXPECTED_CHANNEL" --ledger-root "$GATE_BUILD_ROOT/.uploads")
+          if [ -n "${GATE_TOKEN_FILE:-}" ]; then args+=(--token-file "$GATE_TOKEN_FILE"); fi
+          "$PYTHON" -m gate_video "${args[@]}"

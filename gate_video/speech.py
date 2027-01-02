@@ -63,7 +63,16 @@ class LocalVoice:
         except ImportError as exc:
             raise RuntimeError("Install the local IndicF5 environment from README, then retry") from exc
         self.np,self.sf=np,sf
-        self.model=AutoModel.from_pretrained(str(model_dir.resolve()),trust_remote_code=True,local_files_only=offline)
+        resolved=model_dir.resolve()
+        # Official IndicF5 code resolves its vocabulary by repository ID.
+        # Loading the HF snapshot by ID preserves that lookup (including offline).
+        from .checkpoint import model_snapshot
+        revision=model_snapshot(resolved)
+        if revision:
+            self.model=AutoModel.from_pretrained("ai4bharat/IndicF5",revision=revision,
+                trust_remote_code=True,local_files_only=True,low_cpu_mem_usage=False,_fast_init=False)
+        else:
+            self.model=AutoModel.from_pretrained(str(resolved),trust_remote_code=True,local_files_only=offline)
         self.model.eval()
 
     def make(self,text: str,out: Path) -> None:

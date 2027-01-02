@@ -40,10 +40,13 @@ from Sorted Array** 27-scene, roughly ten-minute Hinglish Java lesson.
    if you agree. Store your model-read Hugging Face token in Colab Secrets as
    `HF_TOKEN`; enable access for this notebook, or use its hidden token prompt.
    Never paste tokens into source code or GitHub.
-3. Run the setup cells individually. They clone the already-merged lesson
-   revision, install an isolated Python 3.10/FFmpeg/CUDA environment in the VM,
+3. Run the setup cells individually. They clone the reviewed merged branch (or an exact chosen commit)
+   and print its revision, install an isolated Python 3.10/FFmpeg/CUDA environment in the VM,
    and download the official model. Review the upstream package and model code
-   before trusting it. The resolved model revision is recorded.
+   before trusting it. The model revision is pinned. To enable persistence, type
+   `SAVE PRIVATE SCENES` in cell 1 and authorize your personal Google Drive.
+   Do not use a shared folder or a work account. Set
+   `USE_DRIVE_CHECKPOINTS = False` to avoid Drive storage.
 4. Upload a 3–60 second clean recording **of your own authorized voice** and
    optionally a UTF-8 text file of the exact words spoken (or enter the exact
    transcript in the hidden prompt). The reference remains in the temporary
@@ -58,8 +61,25 @@ from Sorted Array** 27-scene, roughly ten-minute Hinglish Java lesson.
 7. Clear outputs, then disconnect/delete the runtime. Never share a notebook
    containing personal voice data, media outputs or credentials.
 
-Colab free compute and session lengths are **not guaranteed**. A disconnected
-VM can lose all progress; this version does not resume interrupted scenes.
+Colab free compute and session lengths are **not guaranteed**. With Drive
+checkpoints enabled, the full render writes each completed scene to
+`MyDrive/CSPathshalaPrivate/gate-video-checkpoints/<lesson>/<job-hash>/`
+and verifies its SHA-256 before marking it complete. On reset, rerun setup,
+upload the identical reference and transcript, review a fresh preview, and use
+the same full quality. Valid scenes are reused; missing or corrupt scenes are
+rebuilt. A changed script, recording, transcript, model revision, settings or
+generator creates a different job. The final MP4, SRT and manifest are also
+saved and can be recovered from the `final/` folder with its checksum marker.
+Only rendered clips and the final review assets are persisted; do not share
+the Drive folder because the clips contain your synthetic voice. Keep the
+original recording and transcript separately under your own control. The
+preview is intentionally regenerated to warm the fresh runtime's vocoder.
+Use one runtime per checkpoint job; don't delete the folder while rendering.
+Drive sync is best effort: a reset during a save can lose the in-progress scene.
+If Drive is full or unavailable the build stops instead of silently losing
+checkpoint protection. Delete checkpoints manually when no longer needed.
+Existing local CLI builds are unchanged unless `--checkpoint-root PATH` is
+provided. No raw voice, standalone narration, token or model is copied there.
 Do not attempt to keep a free runtime alive unattended. See the
 [official Colab FAQ](https://research.google.com/colaboratory/faq.html).
 The notebook never purchases compute or calls a paid voice service.

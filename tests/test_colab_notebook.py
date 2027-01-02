@@ -31,7 +31,13 @@ class ColabNotebookTests(unittest.TestCase):
         self.assertIn('TOPIC_NAME = "remove_duplicates_10min.json"', self.code[0])
         self.assertIn("BUILD FULL VIDEO", self.code[6])
         self.assertNotIn("gate_video upload", "\n".join(self.code))
-        self.assertNotIn("drive.mount", "\n".join(self.code))
+        self.assertIn("SAVE PRIVATE SCENES", self.code[0])
+        self.assertIn("drive.mount", self.code[0])
+        self.assertIn("CSPathshalaPrivate", self.code[0])
+        self.assertIn("--checkpoint-root", self.code[4])
+        self.assertIn("elif CHECKPOINT_ROOT is not None", self.code[4])
+        self.assertIn("transformers==4.49.0", self.code[1])
+        self.assertIn("TORCHDYNAMO_DISABLE", self.code[0])
 
     def test_preview_is_valid_and_does_not_modify_full_topic(self):
         full = ROOT / "topics" / "remove_duplicates_10min.json"

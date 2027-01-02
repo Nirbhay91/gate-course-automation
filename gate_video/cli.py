@@ -14,17 +14,20 @@ import uuid
 from .topic import read_topic,sha256_file
 from .speech import LocalVoice,recorded_audio,audio_seconds,run
 from .render import concat_file,make_scene_clip,write_captions
+from .checkpoint import CheckpointStore,job_key
 
 def build_lesson(topic_path:Path,output_root:Path,backend:str,model_dir:Path|None,reference:Path|None,
-                 ref_text:Path|None,recordings:Path|None,quality:int,fps:int,allow_model_download:bool=False)->Path:
+                 ref_text:Path|None,recordings:Path|None,quality:int,fps:int,allow_model_download:bool=False,
+                 checkpoint_root:Path|None=None)->Path:
     topic=read_topic(topic_path)
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         raise RuntimeError("Install FFmpeg + ffprobe first")
     if backend=="indicf5":
         if not all((model_dir,reference,ref_text)):
             raise ValueError("Local voice needs --model-dir, --reference, --reference-transcript")
-        # One model load, not one download per scene.
-        voice=LocalVoice(model_dir,reference,ref_text,offline=not allow_model_download)
+        if not model_dir.is_dir() or not reference.is_file() or not ref_text.is_file():
+            raise ValueError("Model, reference, and exact transcript must exist")
+        voice=None  # Load only when a missing scene needs speech.
     elif backend=="recorded":
         if recordings is None or not recordings.is_dir():
             raise ValueError("Recorded voice requires --recordings")
@@ -35,14 +38,35 @@ def build_lesson(topic_path:Path,output_root:Path,backend:str,model_dir:Path|Non
     work=build/"work"
     work.mkdir(parents=True,exist_ok=False)
     scenes=topic["scenes"]
+    store=None
+    if checkpoint_root is not None:
+        key=job_key(topic_path,backend,model_dir,reference,ref_text,recordings,quality,fps)
+        store=CheckpointStore(checkpoint_root,topic["slug"],key)
+        print(f"Private checkpoints: {store.path}",flush=True)
+        if (ready:=store.restore_final(build)) is not None:
+            shutil.rmtree(work)
+            print(f"Recovered verified final: {ready}",flush=True)
+            return ready
     clips=[];durations=[]
     for i,scene in enumerate(scenes,1):
+        if store:
+            cached=work/f"cached-{i:03d}.mp4"
+            duration=store.restore(i,cached)
+            if duration is not None:
+                print(f"Reusing scene {i}/{len(scenes)}",flush=True)
+                clips.append(cached);durations.append(duration)
+                continue
         print(f"Building scene {i}/{len(scenes)}: {scene['heading']}",flush=True)
         audio=work/f"narration_{i:03d}.wav"
-        if voice is not None:voice.make(scene["narration"],audio)
+        if backend=="indicf5":
+            if voice is None:
+                voice=LocalVoice(model_dir,reference,ref_text,offline=not allow_model_download)
+            voice.make(scene["narration"],audio)
         else:recorded_audio(recordings,i,audio)
         clip=make_scene_clip(topic,scene,i-1,len(scenes),audio,work,quality,fps)
-        clips.append(clip);durations.append(audio_seconds(clip))
+        duration=store.save_scene(i,clip) if store else audio_seconds(clip)
+        if store:print(f"Checkpoint saved: scene {i}/{len(scenes)}",flush=True)
+        clips.append(clip);durations.append(duration)
     playlist=work/"clips.ffconcat"
     concat_file(playlist,clips)
     video=build/"video.mp4"
@@ -82,6 +106,8 @@ def build_lesson(topic_path:Path,output_root:Path,backend:str,model_dir:Path|Non
     p.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     if topic.get("target_seconds") and abs(duration-topic["target_seconds"])>topic["target_seconds"]*.1:
         print(f"WARNING: actual duration {duration:.1f}s differs from target {topic['target_seconds']}s. Review narration pace/length.")
+    if store:
+        print(f"Verified final saved: {store.save_final(p)}",flush=True)
     # Final files are enough for delivery; intermediates contain private generated speech.
     shutil.rmtree(work)
     print(f"Video ready for review: {video}\nManifest: {p}\nVideo SHA-256 to approve: {manifest['video_sha256']}\nManifest SHA-256 to approve: {sha256_file(p)}\nActual duration: {duration:.1f}s")
@@ -101,6 +127,7 @@ def parser()->argparse.ArgumentParser:
     b.add_argument("--quality",type=int,choices=(360,720,1080),default=1080)
     b.add_argument("--fps",type=int,choices=(24,30),default=24)
     b.add_argument("--allow-model-download",action="store_true",help="Setup only: permit downloading model dependencies; inference remains local")
+    b.add_argument("--checkpoint-root",type=Path,help="Opt-in private persistent directory; stores verified rendered scenes and final assets")
     a=sub.add_parser("authorize",help="Authorize official YouTube API on your own computer")
     a.add_argument("--client-file",type=Path,required=True);a.add_argument("--token-file",type=Path,required=True)
     u=sub.add_parser("upload",help="Upload one reviewed build via official YouTube API")
@@ -118,7 +145,7 @@ def main(argv=None):
     args=parser().parse_args(argv)
     if args.command=="build":
         build_lesson(args.topic,args.output_root,args.voice_backend,args.model_dir,args.reference,
-                     args.reference_transcript,args.recordings,args.quality,args.fps,args.allow_model_download)
+                     args.reference_transcript,args.recordings,args.quality,args.fps,args.allow_model_download,args.checkpoint_root)
     elif args.command=="authorize":
         from .youtube import authorize
         authorize(args.client_file,args.token_file)

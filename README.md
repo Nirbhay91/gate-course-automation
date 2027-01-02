@@ -1,12 +1,13 @@
 # Gate / DSA Course Video Automation
 
-Build educational videos on **your own machine**, with your recorded voice or
-locally generated voice from your authorized reference sample. Generate
+Build educational videos on **your own machine** or an interactive **Google Colab**
+cloud VM, with your recorded voice or speech generated from your authorized
+reference sample. Generate
 original diagrams, Java code panels, animated array/pointer states and MP4
 exports. Upload the reviewed file directly to YouTube using the official data
 API; no vidIQ, ElevenLabs, cloud TTS/inference service or paid publishing API is
-needed. Local CPU/GPU compute, storage, internet for initial software downloads
-and YouTube authorization are still required.
+needed. CPU/GPU compute, storage, internet for software downloads and YouTube
+authorization are still required.
 
 ## Safety and ownership
 
@@ -14,13 +15,56 @@ This repository is public. **Never commit voice recordings, reference
 transcripts, OAuth secrets/token files, generated videos, model caches or
 credentials.** Store them in private folders outside the checkout. Only clone
 your voice or that of someone who explicitly authorized it. The model runs
-locally; the speech sample is not submitted to a hosted voice API.
+inside the selected machine (a private local computer or an ephemeral Colab VM);
+the speech sample is not submitted to a hosted voice inference API. Colab is a
+third-party cloud environment, so it is not equivalent to local-only privacy.
 
 This upgrade replaces the old repeated cron-based workflow with owner-only,
 manual dispatch on the trusted default branch and a dedicated self-hosted
 runner. Build does **not** upload. Upload is a separate, explicit step with
 reviewed video and manifest SHA-256, destination channel, privacy and audience. Retain your prior
 YouTube upload IDs; nothing in the build command changes a channel.
+
+## 0. No laptop installation: Google Colab (interactive free tier)
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Nirbhay91/gate-course-automation/blob/master/notebooks/gate_video_colab.ipynb)
+
+Use the [notebook](notebooks/gate_video_colab.ipynb) if you cannot install
+software on Windows. The default project is the existing **Remove Duplicates
+from Sorted Array** 27-scene, roughly ten-minute Hinglish Java lesson.
+
+1. Open the notebook with a personal Google account in a browser permitted by
+   your employer. Select Runtime → Change runtime type → **T4 GPU** (free
+   availability varies). No local installation or self-hosted runner is needed.
+2. Read and accept the [IndicF5 model access conditions](https://huggingface.co/ai4bharat/IndicF5)
+   if you agree. Store your model-read Hugging Face token in Colab Secrets as
+   `HF_TOKEN`; enable access for this notebook, or use its hidden token prompt.
+   Never paste tokens into source code or GitHub.
+3. Run the setup cells individually. They clone the already-merged lesson
+   revision, install an isolated Python 3.10/FFmpeg/CUDA environment in the VM,
+   and download the official model. Review the upstream package and model code
+   before trusting it. The resolved model revision is recorded.
+4. Upload a 3–60 second clean recording **of your own authorized voice** and
+   optionally a UTF-8 text file of the exact words spoken (or enter the exact
+   transcript in the hidden prompt). The reference remains in the temporary
+   Google VM, not the public repository.
+5. Generate/download the two-scene preview, listen for voice similarity and
+   technical-word pronunciation, and only then type `BUILD FULL VIDEO` to
+   generate the 27 scenes. Default is 720p; 1080p is optional.
+6. Download the ZIP containing the MP4, estimated SRT and manifest. Check the
+   full lecture and duration; the 600-second target is not an exact guarantee.
+   Publish only the reviewed video using YouTube Studio. The existing separate
+   API uploader is unchanged; this notebook does not perform OAuth or upload.
+7. Clear outputs, then disconnect/delete the runtime. Never share a notebook
+   containing personal voice data, media outputs or credentials.
+
+Colab free compute and session lengths are **not guaranteed**. A disconnected
+VM can lose all progress; this version does not resume interrupted scenes.
+Do not attempt to keep a free runtime alive unattended. See the
+[official Colab FAQ](https://research.google.com/colaboratory/faq.html).
+The notebook never purchases compute or calls a paid voice service.
+The dependency setup and actual gated-model GPU inference should be tested
+with a short preview on your own permitted Colab session before relying on it.
 
 ## 1. Install local prerequisites
 
